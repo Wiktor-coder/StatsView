@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="16dp"
     tools:context=".ui.AppActivity">
 
     <ru.netology.statsview.ui.StatsView
@@ -13,5 +16,15 @@
         android:layout_gravity="center"
         app:colors="@array/colors"
         app:fontSize="50dp"
-        app:lineWidth="20dp" />
-</FrameLayout>
+        app:lineWidth="20dp"
+        app:segmentGap="10" />
+
+    <SeekBar
+        android:id="@+id/progressBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:max="100"
+        android:progress="100" />
+
+</LinearLayout>

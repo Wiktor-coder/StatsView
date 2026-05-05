@@ -1,6 +1,7 @@
 package ru.netology.statsview.ui
 
 import android.os.Bundle
+import android.widget.SeekBar
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -21,12 +22,20 @@ class AppActivity : AppCompatActivity() {
             insets
         }
 
+        // Устанавливаем 4 равных сегмента (каждый по 25%)
+        binding.stats.fullData = listOf(25F, 25F, 25F, 25F)
+        binding.stats.progress = 100
 
-        binding.stats.data = listOf(
-            500F,
-            500F,
-            500F,
-            500F,
-        )
+        // Настройка SeekBar
+        binding.progressBar.max = 100
+
+        binding.progressBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                binding.stats.progress = progress
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
     }
 }
