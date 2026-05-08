@@ -2,11 +2,8 @@
 <resources>
     <declare-styleable name="StatsView">
         <attr name="lineWidth" format="dimension|reference" />
-        <attr name="fontSize" format="dimension|reference" />
         <attr name="colors" format="reference" />
         <attr name="segmentGap" format="float" />
-        <attr name="progress" format="float" />  <!-- Прогресс заполнения от 0 до 100 -->
-        <attr name="backgroundColor" format="color" />  <!-- Цвет незаполненной части -->
     </declare-styleable>
 </resources>
 

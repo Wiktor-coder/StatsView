@@ -15,16 +15,23 @@
         android:layout_height="300dp"
         android:layout_gravity="center"
         app:colors="@array/colors"
-        app:fontSize="50dp"
         app:lineWidth="20dp"
-        app:segmentGap="10" />
+        app:segmentGap="3"/>
 
     <SeekBar
         android:id="@+id/progressBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="32dp"
         android:max="100"
         android:progress="100" />
+
+    <TextView
+        android:id="@+id/progressText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:textSize="16sp"
+        android:text="100%" />
 
 </LinearLayout>

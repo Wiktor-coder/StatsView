@@ -1,86 +1,113 @@
 package ru.netology.statsview.ui
 
 import android.content.Context
-import android.graphics.*
+import android.graphics.Color
 import android.util.AttributeSet
 import android.view.View
-import androidx.core.content.withStyledAttributes
+import android.widget.LinearLayout
+import com.github.mikephil.charting.charts.PieChart
+import com.github.mikephil.charting.components.Legend
+import com.github.mikephil.charting.data.PieData
+import com.github.mikephil.charting.data.PieDataSet
+import com.github.mikephil.charting.data.PieEntry
+import com.github.mikephil.charting.formatter.PercentFormatter
 import ru.netology.statsview.R
-import ru.netology.statsview.util.AndroidUtils
-import kotlin.math.min
-import kotlin.random.Random
 
 class StatsView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0,
-    defStyleRes: Int = 0,
-) : View(context, attrs, defStyleAttr, defStyleRes) {
-    private var radius = 0F
-    private var center = PointF(0F, 0F)
-    private var oval = RectF(0F, 0F, 0F, 0F)
+    defStyleAttr: Int = 0
+) : LinearLayout(context, attrs, defStyleAttr) {
 
-    private var lineWidth = AndroidUtils.dp(context, 20F).toFloat()
-    private var fontSize = AndroidUtils.dp(context, 40F).toFloat()
-    private var colors = emptyList<Int>()
-    private var gapBetweenSegments = 4f  // Увеличил отступ для наглядности
-
-    // Угол одного сегмента = 90 градусов (четверть круга)
-    private val SEGMENT_ANGLE = 90f
-
-    init {
-        context.withStyledAttributes(attrs, R.styleable.StatsView) {
-            lineWidth = getDimension(R.styleable.StatsView_lineWidth, lineWidth)
-            fontSize = getDimension(R.styleable.StatsView_fontSize, fontSize)
-            val resId = getResourceId(R.styleable.StatsView_colors, 0)
-            if (resId != 0) {
-                colors = resources.getIntArray(resId).toList()
-            }
-            gapBetweenSegments = getFloat(R.styleable.StatsView_segmentGap, gapBetweenSegments)
-        }
-    }
-
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = lineWidth
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-    }
-
-    private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = lineWidth
-        strokeCap = Paint.Cap.ROUND
-        color = Color.LTGRAY
-    }
-
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-        textAlign = Paint.Align.CENTER
-        textSize = fontSize
-        color = Color.BLACK
-    }
-
-    // Все данные (4 сегмента)
-    var fullData: List<Float> = listOf(25F, 25F, 25F, 25F)
-        set(value) {
-            field = value
-            updateDataByProgress()
-        }
-
-    // Текущие данные для отображения (зависят от прогресса)
-    var data: List<Float> = emptyList()
-        private set
-
+    private val pieChart: PieChart
     private var _progress = 100
+    private var fullData = listOf(25f, 25f, 25f, 25f)
+    private var colors = listOf(
+        Color.parseColor("#FF5252"),
+        Color.parseColor("#FF4081"),
+        Color.parseColor("#E040FB"),
+        Color.parseColor("#7C4DFF")
+    )
+
     var progress: Int
         get() = _progress
         set(value) {
             _progress = value.coerceIn(0, 100)
-            updateDataByProgress()
+            updateChart()
         }
 
-    private fun updateDataByProgress() {
+    var data: List<Float>
+        get() = fullData
+        set(value) {
+            fullData = value
+            updateChart()
+        }
+
+    init {
+        View.inflate(context, R.layout.view_stats, this)
+        pieChart = findViewById(R.id.pieChart)
+
+        // Настройка внешнего вида
+        setupChart()
+
+        // Чтение атрибутов из XML
+        context.theme.obtainStyledAttributes(attrs, R.styleable.StatsView, 0, 0).apply {
+            try {
+                val colorsResId = getResourceId(R.styleable.StatsView_colors, 0)
+                if (colorsResId != 0) {
+                    val colorArray = resources.getIntArray(colorsResId)
+                    if (colorArray.isNotEmpty()) {
+                        colors = colorArray.toList()
+                    }
+                }
+
+                val lineWidth = getDimension(R.styleable.StatsView_lineWidth, 20f)
+                pieChart.setHoleRadius((100 - lineWidth / 4).toFloat())
+                pieChart.setTransparentCircleRadius((100 - lineWidth / 5).toFloat())
+
+            } finally {
+                recycle()
+            }
+        }
+
+        updateChart()
+    }
+
+    private fun setupChart() {
+        pieChart.apply {
+            // Центральное отверстие (для кольцевой диаграммы)
+            setHoleRadius(55f)
+            setTransparentCircleRadius(60f)
+            setDrawHoleEnabled(true)
+
+            // Текст в центре
+            setDrawCenterText(true)
+            setCenterTextSize(24f)
+            setCenterTextColor(Color.BLACK)
+
+            // Анимация
+            animateY(1000)
+
+            // Легенда
+            legend.isEnabled = true
+            legend.verticalAlignment = Legend.LegendVerticalAlignment.BOTTOM
+            legend.horizontalAlignment = Legend.LegendHorizontalAlignment.CENTER
+            legend.orientation = Legend.LegendOrientation.HORIZONTAL
+            legend.setDrawInside(false)
+            legend.textSize = 12f
+
+            // Описания
+            description.isEnabled = false
+
+            // Дополнительные настройки
+            isRotationEnabled = false
+            setTouchEnabled(false)
+            setUsePercentValues(true)
+        }
+    }
+
+    private fun updateChart() {
+        // Определяем, сколько сегментов показывать
         val segmentCount = when {
             _progress >= 100 -> 4
             _progress >= 75 -> 3
@@ -89,79 +116,73 @@ class StatsView @JvmOverloads constructor(
             else -> 0
         }
 
-        data = if (segmentCount == 0) emptyList()
-        else fullData.take(segmentCount)
+        // Создаем записи для отображаемых сегментов
+        val entries = mutableListOf<PieEntry>()
+        val displayColors = mutableListOf<Int>()
 
-        invalidate()
-    }
+        for (i in 0 until segmentCount) {
+            if (i < fullData.size) {
+                entries.add(PieEntry(fullData[i], "Сегмент ${i + 1}"))
+                if (i < colors.size) {
+                    displayColors.add(colors[i])
+                }
+            }
+        }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        radius = min(w, h) / 2F - lineWidth / 2
-        center = PointF(w / 2F, h / 2F)
-        oval = RectF(
-            center.x - radius, center.y - radius,
-            center.x + radius, center.y + radius,
-        )
-    }
+        // Если прогресс меньше 100%, добавляем "незаполненную" часть
+        if (_progress < 100 && _progress > 0) {
+            val remainingPercent = 100 - (_progress / 25 * 25)
+            if (remainingPercent > 0) {
+                entries.add(PieEntry(remainingPercent.toFloat(), ""))
+                displayColors.add(Color.LTGRAY)
+            }
+        }
 
-    override fun onDraw(canvas: Canvas) {
-        // Рисуем фоновый круг
-//        if (data.size < 4) {
-//            backgroundPaint.color = Color.LTGRAY
-//            canvas.drawArc(oval, -90F, 360F, false, backgroundPaint)
-//        }
-
-        if (data.isEmpty()) {
-            canvas.drawText(
-                "0%",
-                center.x,
-                center.y + textPaint.textSize / 4,
-                textPaint,
-            )
+        if (entries.isEmpty()) {
+            pieChart.clear()
+            pieChart.centerText = "0%"
             return
         }
 
-        // Начальные углы для каждого сегмента (отсчет от -90°)
-        val startAngles = listOf(-90f, 0f, 90f, 180f)
+        val dataSet = PieDataSet(entries, "").apply {
+            colors = displayColors
+            setDrawValues(true)
+            valueTextSize = 14f
+            valueTextColor = Color.WHITE
+            valueFormatter = PercentFormatter(pieChart)
+            setUsingSliceColorAsValueLineColor(true)
 
-        // Реальный угол сегмента с учетом отступа
-        val actualSegmentAngle = SEGMENT_ANGLE - gapBetweenSegments
-
-        // Половина отступа для центрирования пробела между сегментами
-        val halfGap = gapBetweenSegments / 2
-
-        for (index in data.indices) {
-            val startAngle = startAngles[index]
-            paint.color = colors.getOrNull(index) ?: randomColor()
-
-            // Сдвигаем начало на половину отступа, чтобы пробел был между сегментами
-            val adjustedStartAngle = startAngle + halfGap
-
-            canvas.drawArc(oval, adjustedStartAngle, actualSegmentAngle, false, paint)
+            // Настройка внешнего вида сегментов
+            sliceSpace = 3f  // Отступы между сегментами
+            selectionShift = 0f
+            xValuePosition = PieDataSet.ValuePosition.OUTSIDE_SLICE
+            yValuePosition = PieDataSet.ValuePosition.OUTSIDE_SLICE
         }
 
-        // Рисуем текст в центре
+        val pieData = PieData(dataSet)
+        pieChart.data = pieData
+
+        // Обновляем текст в центре
         val displayProgress = when {
-            data.size == 4 -> 100
-            data.size == 3 -> 75
-            data.size == 2 -> 50
-            data.size == 1 -> 25
+            segmentCount == 4 -> 100
+            segmentCount == 3 -> 75
+            segmentCount == 2 -> 50
+            segmentCount == 1 -> 25
             else -> 0
         }
+        pieChart.centerText = "${displayProgress}%"
 
-        canvas.drawText(
-            "$displayProgress%",
-            center.x,
-            center.y + textPaint.textSize / 4,
-            textPaint,
-        )
+        pieChart.invalidate()
     }
 
-    private fun randomColor(): Int {
-        return Color.rgb(
-            Random.nextInt(100, 255),
-            Random.nextInt(100, 255),
-            Random.nextInt(100, 255)
-        )
+    // Метод для установки цветов
+    fun setColors(colorList: List<Int>) {
+        colors = colorList
+        updateChart()
+    }
+
+    // Метод для анимации
+    fun animateChart(duration: Long = 1000) {
+        pieChart.animateY(duration.toInt())
     }
 }
