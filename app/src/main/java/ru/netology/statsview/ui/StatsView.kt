@@ -1,6 +1,5 @@
 package ru.netology.statsview.ui
 
-
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -11,7 +10,9 @@ import android.view.View
 import androidx.core.content.withStyledAttributes
 import ru.netology.statsview.R
 import ru.netology.statsview.util.AndroidUtils
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.random.Random
 
 class StatsView @JvmOverloads constructor(
@@ -43,6 +44,9 @@ class StatsView @JvmOverloads constructor(
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         textAlign = Paint.Align.CENTER
@@ -69,19 +73,29 @@ class StatsView @JvmOverloads constructor(
             return
         }
 
-        var total = data.sum()
-        if (total == 0F) return
-
         var startFrom = -90F
         for ((index, datum) in data.withIndex()) {
-            val angle = 360F * (datum / total)
+            val angle = 360F * datum
             paint.color = colors.getOrNull(index) ?: randomColor()
             canvas.drawArc(oval, startFrom, angle, false, paint)
             startFrom += angle
         }
 
+        // Рисуем точку-индикатор вверху (на 12 часов) цветом первого сегмента
+        if (data.isNotEmpty() && colors.isNotEmpty()) {
+            val firstColor = colors[0]
+            val dotRadius = lineWidth * 0.5f // Размер точки пропорционален толщине линии
+            // Позиция точки сверху (угол -90 градусов = 12 часов)
+            val dotAngle = Math.toRadians(-90.0)
+            val dotX = center.x + radius * cos(dotAngle).toFloat()
+            val dotY = center.y + radius * sin(dotAngle).toFloat()
+
+            dotPaint.color = firstColor
+            canvas.drawCircle(dotX, dotY, dotRadius, dotPaint)
+        }
+
         canvas.drawText(
-            "%.2f%%".format(100F),
+            "%.2f%%".format(data.sum() * 100),
             center.x,
             center.y + textPaint.textSize / 4,
             textPaint,
